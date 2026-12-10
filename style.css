@@ -2,7 +2,9 @@
    2026-12-03: the look of Ruwen's own CV (08/2024, and the CVs of 01.12.2026 built from it): white paper, the
    CV's font (Calibri, or Carlito with the same metrics), black text, one blue for the name and the section
    headings, dates on the left and facts on the right. No boxes, no shadows, no rounded corners, no grey
-   for anything that matters. Blue is the only accent, so nothing depends on red or green. */
+   for anything that matters. Blue is the only accent, so nothing depends on red or green.
+   2026-12-10 (RS: "i want to have a darkmode for the website aswell"): dark mode follows the system setting, with
+   the LaTeX draft's dark figure colours. The figures drawn in site.js redraw when it changes. Print stays light. */
 
 :root {
   --ink: #000;
@@ -20,7 +22,21 @@
   --gutter: 1.25rem;
   --date: 8.5rem;
   --font: "Calibri", "Carlito", "Corbel", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  color-scheme: light;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e9e9e9;
+    --muted: #b4b4b4;
+    --accent: #8fbcf2;
+    --rule: #3b3e43;
+    --paper: #15171a;
+    --hair: #50545a;
+    --fig-blue: #8db6ff;
+    --fig-sky: #6cc0f0;
+    --fig-gold: #e2b54b;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -28,7 +44,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
   font-size: 1.125rem;
@@ -44,7 +60,7 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.15em; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.skip { position: absolute; left: var(--gutter); top: -3rem; padding: 0.4rem 0.7rem; background: #fff; border: 1px solid var(--accent); z-index: 10; }
+.skip { position: absolute; left: var(--gutter); top: -3rem; padding: 0.4rem 0.7rem; background: var(--paper); border: 1px solid var(--accent); z-index: 10; }
 .skip:focus { top: 0.75rem; }
 
 /* ---------- layout ---------- */
@@ -209,6 +225,7 @@ section[aria-labelledby="cv-events"] .cv-entry .title { font-weight: 400; font-s
 /* ---------- print (the CV page prints to A4, like the PDF CV) ---------- */
 
 @media print {
+  :root { --ink: #000; --muted: #4a4a4a; --accent: #0b66b3; --rule: #d9d9d9; --paper: #fff; --hair: #c4c4c4; color-scheme: light; }
   @page { size: A4; margin: 16mm 17mm 14mm 20mm; }
   body { font-size: 10.2pt; line-height: 1.24; display: block; min-height: 0; }
   .site-header, .site-footer, .skip, .no-print, .replay { display: none !important; }
