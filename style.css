@@ -50,11 +50,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-/* on a PC screen the whole page is a bit larger: the block 50rem -> 53rem at a 5 % larger rem, so 800 -> 890 px,
-   while a line holds only about 6 % more characters (RS 15 Dec 2026: "make the pc version a bit wider") */
+/* on a PC screen the whole page is a bit larger: the block 50rem -> 56rem at a 7 % larger rem, so 800 -> 960 px,
+   while a line holds about 12 % more characters (RS 15 Dec 2026: "make the pc version a bit wider", then "a little bit more") */
 @media screen and (min-width: 75em) {
-  html { font-size: 105%; }
-  :root { --measure: 53rem; }
+  html { font-size: 107%; }
+  :root { --measure: 56rem; }
 }
 
 body {

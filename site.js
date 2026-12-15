@@ -248,7 +248,7 @@ function attractorFigure(canvas) {
 // form of the thermal k_x distribution in thermalOf gave the mean and widths of a 200 000-quark sample to 0.3 %.
 
 function langevinFigure(canvas) {
-  var N = 2000, M = 5, K0 = 0.8 * Math.PI, DT = 0.02, ETA0 = K0 / (2 * M);
+  var N = 4000, M = 5, K0 = 0.8 * Math.PI, DT = 0.02, ETA0 = K0 / (2 * M);
   // the medium's history in η₀t: at rest at T₀, then it flows at v = 0.6 along x, then it cools to 0.6 T₀
   var VMAX = 0.6, TLOW = 0.6, FLOW = [3.5, 5.5], COOL = [7.5, 9.5], SEND = 15;
   // RATE is η₀t per second of real time, so one run takes 30 s
