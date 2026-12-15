@@ -13,7 +13,7 @@ document.querySelectorAll("[data-u][data-d]").forEach(function (el) {
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// Shared drawing helpers: a pgfplots-like frame with inward ticks, set in the page's font and colours.
+// Shared drawing helpers: a pgfplots-like frame with inward ticks, set in Latin Modern, in the page's colours.
 
 var STILL = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -45,7 +45,7 @@ function box(x0, y0, x1, y1, xr, yr) {
   };
 }
 
-function font(px, italic) { return (italic ? "italic " : "") + px + 'px Calibri, Carlito, Corbel, "Segoe UI", "Helvetica Neue", Arial, sans-serif'; }
+function font(px, italic) { return (italic ? "italic " : "") + px + 'px "LM Roman", "Latin Modern Roman", Georgia, serif'; }
 
 /** A symbol in italics with an optional subscript, e.g. k_x, set from its left edge. Returns its width.
  *  An upright subscript (a digit, as in T₀) takes upright = true. */
@@ -461,7 +461,7 @@ function langevinFigure(canvas) {
   if (btn) btn.addEventListener("click", function () { reset(); if (STILL) runAll(); draw(0, 0); });
 }
 
-// Each figure starts once the page font has loaded, so its labels are set in it from the first frame.
+// Each figure starts once Latin Modern has loaded, so its labels are set in it from the first frame.
 var FIGURES = { attractor: attractorFigure, langevin: langevinFigure };
 var plots = document.querySelectorAll("canvas[data-fig]");
 if (plots.length) {

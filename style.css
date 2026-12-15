@@ -1,38 +1,47 @@
-/* ruwenschulz.github.io: one stylesheet, no build step.
-   2026-12-03: the look of Ruwen's own CV (08/2024, and the CVs of 01.12.2026 built from it): white paper, the
-   CV's font (Calibri, or Carlito with the same metrics), black text, one blue for the name and the section
-   headings, dates on the left and facts on the right. No boxes, no shadows, no rounded corners, no grey
-   for anything that matters. Blue is the only accent, so nothing depends on red or green.
-   2026-12-10 (RS: "i want to have a darkmode for the website aswell"): dark mode follows the system setting, with
-   the LaTeX draft's dark figure colours. The figures drawn in site.js redraw when it changes. Print stays light. */
+/* ruwenschulz.github.io, LaTeX design (rewritten 4 Dec 2026). One stylesheet, no build step.
+   Set like a LaTeX article: Latin Modern text, Computer Modern mathematics (KaTeX, appended at the end of
+   this file), numbered displayed equations and figures, booktabs rules. Colours are tokens; dark mode
+   follows the system setting. The figures drawn in site.js read their colours from the same tokens.
+   Fonts: Latin Modern 10 (GUST e-foundry), GUST Font License, https://www.gust.org.pl/projects/e-foundry/latin-modern
+   (unmodified glyphs, repackaged as WOFF2). KaTeX fonts: SIL Open Font License. */
+
+@font-face { font-family: "LM Roman"; src: url("fonts/lmroman10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "LM Roman"; src: url("fonts/lmroman10-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "LM Roman"; src: url("fonts/lmroman10-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "LM Roman Caps"; src: url("fonts/lmromancaps10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "LM Mono"; src: url("fonts/lmmono10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
-  --ink: #000;
-  --muted: #4a4a4a;
-  --accent: #0b66b3;
-  --rule: #d9d9d9;
-  /* read by site.js for the two drawn figures: paper, thin lines, and the figure colours from his palette
-     (black, blue, sky blue, gold; no red against green) */
-  --paper: #fff;
-  --hair: #c4c4c4;
-  --fig-blue: #0b66b3;
+  color-scheme: light dark;
+  --paper: #fdfcf8;
+  --ink: #161616;
+  --muted: #55524c;
+  --hair: #cfcbc1;
+  --link: #1d4f9a;
+  --link-strong: #0d3372;
+  --hover: #f2f0e8;
+  /* figure colours, from his palette (black, purple, gold, blue, sky blue, orchid; no red against green) */
+  --fig-blue: #1d4f9a;
   --fig-sky: #3b8fd0;
   --fig-gold: #b07a0c;
-  --measure: 60rem;
-  --gutter: 1.25rem;
-  --date: 8.5rem;
-  --font: "Calibri", "Carlito", "Corbel", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  color-scheme: light dark;
+  /* one text block for text, equations, figures and the running head, as \textwidth in LaTeX */
+  --measure: 50rem;
+  --wide: calc(var(--measure) + 2 * var(--gutter));
+  --gutter: 1rem;
+  --serif: "LM Roman", "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
+  --caps: "LM Roman Caps", "Latin Modern Roman Caps", Georgia, "Times New Roman", serif;
+  --mono: "LM Mono", "Latin Modern Mono", "CMU Typewriter Text", ui-monospace, Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #e9e9e9;
-    --muted: #b4b4b4;
-    --accent: #8fbcf2;
-    --rule: #3b3e43;
-    --paper: #15171a;
-    --hair: #50545a;
+    --paper: #1b1a18;
+    --ink: #ece8dd;
+    --muted: #b9b3a5;
+    --hair: #4a463f;
+    --link: #a9c8ff;
+    --link-strong: #d3e3ff;
+    --hover: #262522;
     --fig-blue: #8db6ff;
     --fig-sky: #6cc0f0;
     --fig-gold: #e2b54b;
@@ -46,26 +55,46 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font);
-  font-size: 1.125rem;
+  font-family: var(--serif);
+  font-size: 1.1875rem;
   line-height: 1.5;
+  font-kerning: normal;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* ---------- links and focus ---------- */
+/* ---------- links and focus: hyperref colours, with a thin underline so a link never relies on colour alone ---------- */
 
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 0.15em; }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+a:hover { color: var(--link-strong); text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
 
-.skip { position: absolute; left: var(--gutter); top: -3rem; padding: 0.4rem 0.7rem; background: var(--paper); border: 1px solid var(--accent); z-index: 10; }
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  z-index: 10;
+}
 .skip:focus { top: 0.75rem; }
 
-/* ---------- layout ---------- */
+/* ---------- the page: a running head and one text block, centred ---------- */
 
-.wrap { max-width: var(--measure); margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+.wrap {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
 
 .site-header .wrap {
   display: flex;
@@ -73,73 +102,145 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 2rem;
-  padding-top: 1.75rem;
-  padding-bottom: 0.5rem;
+  padding-top: 1.1rem;
+  padding-bottom: 0.45rem;
+  position: relative;
 }
-.site-name { color: var(--accent); font-size: 1.25rem; }
-.site-name:hover { text-decoration: none; }
-.site-header nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; margin: 0; padding: 0; list-style: none; }
-.site-header li, .site-footer li { margin: 0; }
-.site-header nav a { color: var(--ink); }
-.site-header nav a:hover { color: var(--accent); text-decoration: none; }
-.site-header nav a[aria-current="page"] { color: var(--accent); }
+/* the rule spans the text width only, as \headrule does */
+.site-header .wrap::after,
+.site-footer .wrap::before {
+  content: "";
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  border-top: 0.5px solid var(--ink);
+}
+.site-header .wrap::after { bottom: 0; }
+.site-footer .wrap::before { top: 0; }
 
-main { display: block; flex: 1 0 auto; width: 100%; padding-top: 2.25rem; padding-bottom: 3.5rem; }
-
-.site-footer { color: var(--muted); font-size: 0.95rem; }
-.site-footer .wrap {
+.site-name,
+.site-header nav a {
+  font-family: var(--caps);
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.site-name:hover,
+.site-header nav a:hover { color: var(--link); }
+.site-header nav ul {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 2rem;
-  padding-top: 1rem;
-  padding-bottom: 1.75rem;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.site-footer ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; list-style: none; }
-.site-footer p { margin: 0; }
+.site-header nav a { padding: 0.25rem 0; }
+.site-header nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+main {
+  display: block;
+  flex: 1 0 auto;
+  width: 100%;
+  padding-top: 3.25rem;
+  padding-bottom: 4rem;
+  counter-reset: eq fig;
+}
+main > * { max-width: var(--measure); }
+main > .intro,
+main > figure,
+main > .cv-head,
+main > .cv-section { max-width: none; }
+
+.site-footer { color: var(--muted); font-size: 1rem; }
+.site-footer .wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding-top: 1.1rem;
+  padding-bottom: 1.75rem;
+  position: relative;
+  text-align: center;
+}
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer li + li { margin-top: 0; }
+.site-footer p { margin: 0; font-family: var(--caps); letter-spacing: 0.03em; }
 
 /* ---------- type ---------- */
 
-h1, h2, h3 { margin: 0; line-height: 1.2; }
-h1 { font-size: 2.6rem; font-weight: 400; color: var(--accent); margin-bottom: 0.35rem; }
-h2 { font-size: 1.25rem; font-weight: 700; color: var(--accent); margin-top: 2.4rem; margin-bottom: 0.6rem; }
-h3 { font-size: 1.125rem; font-weight: 700; margin-top: 1.6rem; margin-bottom: 0.25rem; }
-p { margin: 0 0 0.8rem; }
+h1, h2, h3 { line-height: 1.2; font-weight: 700; margin: 0; }
+h1 { font-size: 2.4rem; font-weight: 400; margin-bottom: 0.9rem; letter-spacing: -0.005em; }
+h2 { font-size: 1.4rem; margin-top: 2.9rem; margin-bottom: 0.8rem; }
+h3 { font-size: 1.15rem; margin-top: 1.75rem; margin-bottom: 0.35rem; }
+
+/* LaTeX paragraphs: no gap between them, the first line of each following one indented */
+p { margin: 0 0 1rem; }
+main > p { margin: 0; }
+main > p + p { text-indent: 1.5em; }
+main > p:last-child { margin-bottom: 1rem; }
+main > p + ul, main > p + figure, main > p + dl { margin-top: 1.1rem; }
+
 sup, sub { line-height: 0; }
-ul, ol { margin: 0 0 0.8rem; padding-left: 1.2rem; }
+ul { margin: 0 0 1rem; padding-left: 1.5rem; }
 li + li { margin-top: 0.3rem; }
+.site-header li + li { margin-top: 0; }
 em { font-style: italic; }
+strong { font-weight: 700; }
+code { font-family: var(--mono); }
 
-.lead { font-size: 1.2rem; margin-bottom: 1rem; }
+.lead { font-style: italic; color: var(--muted); }
 .nobr { white-space: nowrap; }
-.muted, .meta { color: var(--muted); }
-.meta { font-size: 1rem; }
-.small { font-size: 1rem; }
+main > .lead { margin-bottom: 2.25rem; }
 
-/* the contact line under the name, as on the CV: items separated by a middle dot */
-.links { display: flex; flex-wrap: wrap; margin: 0 0 1.5rem; padding: 0; list-style: none; }
-.links li { margin: 0; }
-.links li + li::before { content: "·"; color: var(--ink); padding: 0 0.55rem; }
+/* ---------- home: name, one line, the links, and the portrait beside them ---------- */
 
-/* home: name, line and contacts on the left, the photo on the right */
-.intro { display: grid; grid-template-columns: 1fr 11rem; gap: 0 2rem; align-items: start; margin-bottom: 1.25rem; }
-.intro img { width: 100%; height: auto; display: block; }
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12.5rem;
+  gap: 2.25rem;
+  align-items: center;
+  margin-bottom: 2.4rem;
+}
+.intro h1 { font-size: 2.9rem; margin-bottom: 0.6rem; }
+.intro .lead { font-size: 1.25rem; line-height: 1.45; margin: 0 0 1.2rem; max-width: 40rem; }
+.intro img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0.5px solid var(--hair);
+}
 
-/* dated list and label rows: the CV's two columns, the date or label left and the fact right */
-.dated { list-style: none; padding: 0; margin: 0; }
-.dated li { display: grid; grid-template-columns: var(--date) 1fr; gap: 0 1rem; margin: 0 0 0.55rem; }
-.dated time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.links li + li { margin-top: 0; }
 
-.rows { margin: 0; }
-.rows > div { display: grid; grid-template-columns: var(--date) 1fr; gap: 0 1rem; margin-bottom: 0.4rem; }
-.rows dt, .rows dd { margin: 0; }
-
-/* ---------- displayed equations, numbered on the right (7 Dec 2026, the content of the LaTeX draft) ---------- */
+/* ---------- displayed equations, numbered on the right as in LaTeX ---------- */
 
 .eq {
   position: relative;
   counter-increment: eq;
-  margin: 0.9rem 0 1rem;
+  margin: 1.1rem 0 1.2rem;
   padding: 0 2.6em;
   overflow-x: auto;
   overflow-y: hidden;
@@ -153,14 +254,24 @@ em { font-style: italic; }
   transform: translateY(-50%);
 }
 .eq .katex-display { margin: 0.2em 0; }
-/* KaTeX's own rule (appended below) sets 1.21em for a Times-like text; next to Calibri this size matches better */
-body .katex { font-size: 1.1em; }
+/* a paragraph that continues after a display is not indented, as in LaTeX */
+main > .eq + p { text-indent: 0; }
 
-/* ---------- pictures: no frame; the caption sits under the picture, numbered as the text refers to it ---------- */
+/* Computer Modern and Latin Modern are one design, so mathematics sits at the size of the text. KaTeX's own rule
+   (appended below) sets 1.21em, so this one needs the higher specificity. */
+body .katex { font-size: 1em; }
 
-figure { margin: 0.4rem 0 1.4rem; counter-increment: fig; }
-figure img, figure canvas { display: block; width: 100%; height: auto; }
-figure.narrow img { max-width: 34rem; }
+/* ---------- figures: numbered, the caption set smaller ---------- */
+
+figure { margin: 1.8rem 0 2rem; counter-increment: fig; }
+figure img,
+figure canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+figure img { border: 0.5px solid var(--hair); background: var(--paper); }
+figure.narrow img { max-width: 36rem; margin: 0 auto; }
 /* two photos side by side at one height: each grows with its width-to-height ratio (5 Dec 2026) */
 figure.photos .row { display: flex; gap: 0.6rem; }
 figure.photos .row img { min-width: 0; width: auto; }
@@ -170,74 +281,156 @@ figure.photos .row img.wide { flex: 5.333 1 0; }
   figure.photos .row { flex-direction: column; }
   figure.photos .row img { flex: none; width: 100%; }
 }
-figcaption { color: var(--muted); font-size: 0.95rem; line-height: 1.4; margin-top: 0.35rem; }
-figcaption::before { content: "Figure " counter(fig) "."; color: var(--ink); font-weight: 700; margin-right: 0.4em; }
+figcaption {
+  font-size: 0.97rem;
+  line-height: 1.42;
+  margin: 0.7rem auto 0;
+  max-width: var(--measure);
+}
+figcaption::before {
+  content: "Figure " counter(fig) ".";
+  font-family: var(--caps);
+  letter-spacing: 0.03em;
+  margin-right: 0.45em;
+}
 /* the photo pair on Research is not a figure of the text, so it takes no number (7 Dec 2026) */
 figure.photos { counter-increment: none; }
 figure.photos figcaption::before { content: none; }
-/* a figure drawn live in the page: the button that replays it, set like a link in the caption */
+/* a figure that is drawn live in the page: the button that replays it, set like a caption line */
 .replay {
   font: inherit;
-  color: var(--accent);
+  font-size: 0.97rem;
+  color: var(--link);
   background: none;
   border: 0;
   padding: 0;
   margin-left: 0.3em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
   cursor: pointer;
 }
-.replay:hover { text-decoration: underline; text-underline-offset: 0.15em; }
-.replay:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.replay:hover { color: var(--link-strong); }
+.replay:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
 
-/* ---------- CV page: the same layout as the PDF CV ---------- */
+/* ---------- dated lists, ruled like a booktabs table ---------- */
 
-.cv-head h1 { margin-bottom: 0.2rem; }
-.cv-head p { margin: 0; }
-.cv-contact { display: flex; flex-wrap: wrap; margin: 0.15rem 0 0; padding: 0; list-style: none; }
-.cv-contact li { margin: 0; }
-.cv-contact li + li::before { content: "·"; padding: 0 0.5rem; }
+.dated {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  border-top: 1.2px solid var(--ink);
+  border-bottom: 1.2px solid var(--ink);
+}
+.dated li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0 1.25rem;
+  padding: 0.55rem 0;
+  margin: 0;
+}
+.dated li + li { border-top: 0.5px solid var(--hair); }
+.dated time {
+  font-family: var(--caps);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* label rows (languages, music) */
+.rows { margin: 0; }
+.rows > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0 1.25rem; padding: 0.15rem 0; }
+.rows dt { font-family: var(--caps); letter-spacing: 0.02em; color: var(--muted); }
+.rows dd { margin: 0; }
+
+/* ---------- CV ---------- */
+
+.cv-head { text-align: center; margin-bottom: 1rem; }
+.cv-head h1 { font-size: 2.6rem; margin-bottom: 0.5rem; }
+.cv-head p { margin: 0 auto; }
+.cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-contact li + li { margin-top: 0; }
 .print-only { display: none; }  /* the site's own address: in the PDF CV, not on the page itself */
-.pdf-note { margin-top: 0.6rem; }
-.cv-section h2 { margin-top: 1.6rem; margin-bottom: 0.35rem; }
-.cv-entry { display: grid; grid-template-columns: var(--date) 1fr; gap: 0 1rem; margin-bottom: 0.5rem; }
-.cv-entry .when { order: -1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cv-entry .what { min-width: 0; }
-.cv-entry p { margin: 0; }
+.cv-section h2 {
+  font-family: var(--caps);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: 1.35rem;
+  margin-top: 2.4rem;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 0.5px solid var(--ink);
+}
+.cv-entry {
+  display: grid;
+  grid-template-columns: 8.4rem minmax(0, 1fr);
+  gap: 0 1.25rem;
+  padding: 0.55rem 0;
+}
+.cv-entry .when {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--caps);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cv-entry .what { grid-column: 2; min-width: 0; max-width: var(--measure); }
+.cv-entry p { margin: 0.1rem 0 0; }
 .cv-entry .title { font-weight: 700; }
-section[aria-labelledby="cv-talks"] .cv-entry .title,
-section[aria-labelledby="cv-events"] .cv-entry .title { font-weight: 400; font-style: italic; }
+.pdf-note { margin-top: 0.75rem; }
+
+/* ---------- wider screens ---------- */
+
+@media (min-width: 40em) {
+  :root { --gutter: 1.5rem; }
+  /* justified like TeX where the measure is wide enough */
+  main > p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  main > p.lead { text-align: left; }
+}
 
 /* ---------- phone ---------- */
 
 @media (max-width: 34em) {
-  :root { --gutter: 1rem; }
-  body { font-size: 1.0625rem; }
-  h1 { font-size: 2.2rem; }
-  main { padding-top: 1.5rem; }
+  body { font-size: 1.125rem; }
+  main { padding-top: 2.25rem; }
   .site-header nav ul { gap: 0.25rem 1rem; }
-  .links { gap: 0.25rem 1rem; }
-  .links li + li::before { content: none; }
-  .intro { grid-template-columns: 1fr 6.5rem; gap: 0 1rem; }
-  .dated li, .rows > div, .cv-entry { grid-template-columns: 1fr; }
-  .dated time, .rows dt, .cv-entry .when { color: var(--muted); font-size: 0.95rem; }
+  h1 { font-size: 2.05rem; }
+  .intro { grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 1.1rem; align-items: start; }
+  .intro h1 { font-size: 2.2rem; }
+  .intro .lead { font-size: 1.125rem; }
   .eq { padding: 0 2.2em 0 0; text-align: left; }
+  .dated li, .rows > div { grid-template-columns: 1fr; }
+  .cv-entry { grid-template-columns: 1fr; }
+  .cv-entry .when { grid-row: auto; font-size: 1rem; }
+  .cv-entry .what { grid-column: 1; }
 }
 
-/* ---------- print (the CV page prints to A4, like the PDF CV) ---------- */
+/* ---------- print (the CV page prints to A4) ---------- */
 
 @media print {
-  :root { --ink: #000; --muted: #4a4a4a; --accent: #0b66b3; --rule: #d9d9d9; --paper: #fff; --hair: #c4c4c4; color-scheme: light; }
-  @page { size: A4; margin: 16mm 17mm 14mm 20mm; }
-  body { font-size: 10.2pt; line-height: 1.24; display: block; min-height: 0; }
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  :root { --paper: #fff; --ink: #000; --muted: #333; --hair: #bbb; --link: #000; --link-strong: #000; }
+  body { font-size: 10.5pt; line-height: 1.35; background: #fff; color: #000; display: block; min-height: 0; }
   .site-header, .site-footer, .skip, .no-print, .replay { display: none !important; }
   .print-only { display: block; }
+  .cv-contact { flex-wrap: nowrap; gap: 0 1.1em; font-size: 9.5pt; }  /* all four contacts on one line in the PDF */
+  .cv-contact li { white-space: nowrap; }
   main { padding: 0; }
+  main > * { max-width: none; }
   .wrap { max-width: none; padding: 0; }
-  a { color: inherit; }
-  h1 { font-size: 21pt; }
-  h2, .cv-section h2 { font-size: 11.5pt; margin-top: 4mm; margin-bottom: 1.3mm; break-after: avoid; }
-  .cv-entry { grid-template-columns: 26mm 1fr; margin-bottom: 1.1mm; break-inside: avoid; }
-  .cv-contact { margin-top: 1mm; font-size: 9.6pt; }
-  .cv-contact li + li::before { padding: 0 0.4em; }  /* the four contacts stay on one line with the longer university address */
+  a { color: #000; text-decoration: none; }
+  .cv-head h1 { font-size: 22pt; }
+  .cv-section h2 { margin-top: 12pt; margin-bottom: 2pt; font-size: 12.5pt; break-after: avoid; }
+  .cv-entry { padding: 2pt 0; break-inside: avoid; }
 }
 
 @media (prefers-reduced-motion: reduce) {
