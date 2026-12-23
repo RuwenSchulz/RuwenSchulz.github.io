@@ -73,7 +73,8 @@ function text(ctx, x, y, s, px) {
   return ctx.measureText(s).width;
 }
 
-function frame(ctx, b, c, xticks, yticks, fmt) {
+/** The frame with its ticks. fmt writes the tick labels, and xfmt those of the x axis if they differ. */
+function frame(ctx, b, c, xticks, yticks, fmt, xfmt) {
   var label = function (v) { return fmt(v).replace("-", "−"); };
   ctx.save();
   ctx.strokeStyle = c.ink;
@@ -86,7 +87,7 @@ function frame(ctx, b, c, xticks, yticks, fmt) {
   xticks.forEach(function (t) {
     var x = Math.round(b.X(t)) + 0.5;
     ctx.beginPath(); ctx.moveTo(x, b.y1); ctx.lineTo(x, b.y1 - 5); ctx.moveTo(x, b.y0); ctx.lineTo(x, b.y0 + 5); ctx.stroke();
-    ctx.fillText(label(t), x, b.y1 + 6);
+    ctx.fillText(xfmt ? xfmt(t) : label(t), x, b.y1 + 6);
   });
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
@@ -252,7 +253,7 @@ function langevinFigure(canvas) {
   // the medium's history in η₀t: at rest at T₀, then it flows at v = 0.6 along x, then it cools to 0.6 T₀
   var VMAX = 0.6, TLOW = 0.6, FLOW = [3.5, 5.5], COOL = [7.5, 9.5], SEND = 15;
   // RATE is η₀t per second of real time, so one run takes 30 s
-  var RATE = 0.5, HOLD = 4, REC = 0.05, XR = [-10, 14], YR = [-12, 12], BINS = 60;
+  var RATE = 0.5, HOLD = 4, REC = 0.05, XR = [-10, 14], YR = [-12, 12], BINS = 60, narrow = false;
   var kx = new Float64Array(N), ky = new Float64Array(N), kz = new Float64Array(N);
   var seed = 3, r, spare = null, simT = 0, acc = 0, holding = 0, hist = [], nextRec = 0, g, c, B;
 
@@ -333,16 +334,23 @@ function langevinFigure(canvas) {
     return { pts: pts, peak: peak, mx: mx, sx: Math.sqrt(mxx / z - mx * mx), sy: Math.sqrt(mpp / z / 2) };
   }
 
-  // Four panels, two by two on a wide screen and one below the other on a narrow one.
+  // Four panels, two by two on a wide screen. On a phone they stand one below the other and fit on one screen:
+  // the upper two share the k_x axis and the lower two the time axis, and the k_x range is wider, so that the
+  // k_x–k_y panel can be lower than it is wide with the same scale on both axes.
   function layout() {
-    var w = canvas.clientWidth, side, L, R, P, V;
-    if (w < 560) {
-      side = w - 66;
-      L = box(52, 10, 52 + side, 10 + side, XR, YR);
-      R = box(52, L.y1 + 60, w - 12, L.y1 + 60 + 0.6 * side, XR, [0, 0.25]);
-      P = box(52, R.y1 + 60, w - 12, R.y1 + 60 + 0.6 * side, [0, SEND], [0.4, 2.4]);
-      V = box(52, P.y1 + 60, w - 12, P.y1 + 60 + 0.6 * side, [0, SEND], [-0.1, 0.8]);
+    var w = canvas.clientWidth, side, L, R, P, V, unit, tall;
+    narrow = w < 560;
+    XR = narrow ? [-13, 19] : [-10, 14];
+    if (narrow) {
+      unit = (w - 64) / (XR[1] - XR[0]);
+      tall = Math.max(196, Math.round(20.4 * unit));
+      YR = [-tall / (2 * unit), tall / (2 * unit)];
+      L = box(52, 6, w - 12, 6 + tall, XR, YR);
+      R = box(52, L.y1 + 9, w - 12, L.y1 + 97, XR, [0, 0.25]);
+      P = box(52, R.y1 + 50, w - 12, R.y1 + 130, [0, SEND], [0.4, 2.4]);
+      V = box(52, P.y1 + 9, w - 12, P.y1 + 89, [0, SEND], [-0.1, 0.8]);
     } else {
+      YR = [-12, 12];
       side = Math.round(0.4 * w);
       L = box(52, 10, 52 + side, 10 + side, XR, YR);
       R = box(L.x1 + 74, 10, w - 12, L.y1, XR, [0, 0.25]);
@@ -350,11 +358,12 @@ function langevinFigure(canvas) {
       V = box(R.x0, P.y0, R.x1, P.y1, [0, SEND], [-0.1, 0.8]);
     }
     B = { L: L, R: R, P: P, V: V };
-    g = fit(canvas, (V.y1 + 46) / w);
+    g = fit(canvas, (V.y1 + (narrow ? 42 : 46)) / w);
     c = colours();
   }
 
   function oneDecimal(v) { return String(Math.round(v * 10) / 10); }
+  function none() { return ""; }
   /** "base_sub / T₀", e.g. k_x / T₀, from its left edge. */
   function perT0(ctx, x, y, base, sub) {
     var x0 = x;
@@ -378,11 +387,12 @@ function langevinFigure(canvas) {
     ctx.lineJoin = "round";
 
     // the quarks in the k_x–k_y plane, and the medium's thermal distribution as an ellipse at two standard deviations
-    frame(ctx, L, c, [-8, -4, 0, 4, 8, 12], [-8, -4, 0, 4, 8], String);
+    var kTicks = narrow ? [-12, -8, -4, 0, 4, 8, 12, 16] : [-8, -4, 0, 4, 8, 12], q2 = narrow ? 1.6 : 2;
+    frame(ctx, L, c, kTicks, [-8, -4, 0, 4, 8], String, narrow && none);
     ctx.save();
     clip(ctx, L);
     ctx.fillStyle = c.blue;
-    for (var i = 0; i < N; i++) ctx.fillRect(L.X(kx[i]) - 1, L.Y(ky[i]) - 1, 2, 2);
+    for (var i = 0; i < N; i++) ctx.fillRect(L.X(kx[i]) - q2 / 2, L.Y(ky[i]) - q2 / 2, q2, q2);
     ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
     ctx.beginPath();
     ctx.ellipse(L.X(th.mx), L.Y(0), L.X(2 * th.sx) - L.X(0), L.Y(0) - L.Y(2 * th.sy), 0, 0, 2 * Math.PI);
@@ -391,7 +401,7 @@ function langevinFigure(canvas) {
     ctx.restore();
 
     // the distribution of k_x against the medium's thermal one
-    frame(ctx, R, c, [-8, -4, 0, 4, 8, 12], [0, 0.1, 0.2], oneDecimal);
+    frame(ctx, R, c, kTicks, [0, 0.1, 0.2], oneDecimal);
     var hb = new Float64Array(BINS), bw = (XR[1] - XR[0]) / BINS, steps = [ [XR[0], 0] ];
     for (var j = 0; j < N; j++) {
       var bi = Math.floor((kx[j] - XR[0]) / bw);
@@ -408,8 +418,8 @@ function langevinFigure(canvas) {
     ctx.restore();
 
     // the temperature and the velocity, of the medium (black) and of the quarks (blue)
-    frame(ctx, P, c, [0, 5, 10, 15], [0.5, 1, 1.5, 2], oneDecimal);
-    frame(ctx, V, c, [0, 5, 10, 15], [0, 0.2, 0.4, 0.6, 0.8], oneDecimal);
+    frame(ctx, P, c, [0, 5, 10, 15], narrow ? [1, 2] : [0.5, 1, 1.5, 2], oneDecimal, narrow && none);
+    frame(ctx, V, c, [0, 5, 10, 15], narrow ? [0, 0.3, 0.6] : [0, 0.2, 0.4, 0.6, 0.8], oneDecimal);
     [ [P, mediumT, 1, med.T], [V, mediumV, 2, med.v] ].forEach(function (q) {
       var b = q[0];
       ctx.save();
@@ -427,11 +437,11 @@ function langevinFigure(canvas) {
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     ctx.fillStyle = c.ink;
     text(ctx, Math.min(R.X(th.mx + 1.25 * th.sx), R.x1 - 56), R.Y(0.62 * th.peak), "thermal", 15);
-    text(ctx, P.X(0.35), P.Y(0.8), "medium", 15);
+    text(ctx, P.X(0.35), P.Y(narrow ? 0.54 : 0.8), "medium", 15);
     text(ctx, V.X(6.1), V.Y(0.65), "medium", 15);
     ctx.fillStyle = c.blue;
     if (s > 1) text(ctx, P.X(1.7), P.Y(1.72), "quarks", 15);
-    if (s > 6.5) text(ctx, V.X(7.3), V.Y(0.27), "quarks", 15);
+    if (s > 6.5) text(ctx, V.X(7.3), V.Y(narrow ? 0.18 : 0.27), "quarks", 15);
 
     ctx.fillStyle = c.muted;
     var label = " = " + s.toFixed(1);
@@ -443,8 +453,8 @@ function langevinFigure(canvas) {
     text(ctx, cx0 + we, L.y0 + 22, label, 15);
 
     ctx.fillStyle = c.ink;
-    [L, R].forEach(function (b) { perT0(ctx, (b.x0 + b.x1) / 2 - 24, b.y1 + 36, "k", "x"); });
-    [P, V].forEach(function (b) { etaT(ctx, (b.x0 + b.x1) / 2 - 8, b.y1 + 36); });
+    (narrow ? [R] : [L, R]).forEach(function (b) { perT0(ctx, (b.x0 + b.x1) / 2 - 24, b.y1 + 36, "k", "x"); });
+    (narrow ? [V] : [P, V]).forEach(function (b) { etaT(ctx, (b.x0 + b.x1) / 2 - 8, b.y1 + 36); });
     yLabel(ctx, 16, L, 20, function () { perT0(ctx, 0, 0, "k", "y"); });
     yLabel(ctx, 16, P, 20, function () { perT0(ctx, 0, 0, "T", ""); });
     yLabel(ctx, V.x0 - 36, V, 4, function () { sym(ctx, 0, 0, "v", "", 16); });
