@@ -318,6 +318,22 @@ figure.photos figcaption::before { content: none; }
 }
 .replay:hover { color: var(--link-strong); }
 .replay:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+/* the slider under the spectral functions, a thin rule with a round knob */
+.nb { white-space: nowrap; }
+.scale { display: flex; align-items: center; gap: 1rem; margin: 0.5rem 0 0.2rem; font-size: 0.97rem; }
+.scale label { flex: none; min-width: 7.6rem; }
+.scale input { flex: 1; min-width: 0; height: 1.8rem; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.scale input::-webkit-slider-runnable-track { height: 1.5px; background: var(--ink); }
+.scale input::-moz-range-track { height: 1.5px; background: var(--ink); }
+.scale input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; margin-top: -8px; border: 0; border-radius: 50%; background: var(--fig-blue); }
+.scale input::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--fig-blue); }
+@media (pointer: coarse) {
+  .scale input { height: 2.2rem; }
+  .scale input::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -12px; }
+  .scale input::-moz-range-thumb { width: 26px; height: 26px; }
+}
+@media (max-width: 35rem) { .scale { margin-top: 0; } .scale label { min-width: 6.9rem; } }
+.scale input:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
 
 /* ---------- dated lists, ruled like a booktabs table ---------- */
 

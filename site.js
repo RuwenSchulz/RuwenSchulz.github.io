@@ -1,5 +1,5 @@
 // The site's one script. Without it every page still reads in full: the e-mail placeholder stays readable
-// ("rschulz at physi dot uni-heidelberg dot de"), and the two drawn figures keep their captions.
+// ("rschulz at physi dot uni-heidelberg dot de"), and the drawn figures keep their captions.
 "use strict";
 
 // The e-mail address is never in the HTML as one string, so simple scrapers miss it.
@@ -471,8 +471,204 @@ function langevinFigure(canvas) {
   if (btn) btn.addEventListener("click", function () { reset(); if (STILL) runAll(); draw(0, 0); });
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// The spectral functions of the quark–meson model while the scale k is lowered (Research page).
+//
+// The curves are those of the thesis code, SpectralQuarkMeson, at every k node of one run, in the normalisation of
+// the page, G(p) = ∫ dλ/π λρ/(p²+λ²), and stand in spectral-data.js. The mesons are given as log₁₀ρ. A particle below
+// its first threshold is a pole and drawn as an arrow, whose height has no meaning.
+// Between two k nodes the masses are linear in k, and each curve is stretched so that its thresholds move with them,
+// with the heights linear in between. Checked on 24 Dec 2026 by leaving out every node in turn. The curves come back to
+// half a percent of the panel's height in the median and to 5 % at worst, apart from the sigma's peak at the two nodes
+// next to k = 0.2405 GeV, where its height changes fastest (17 %).
+
+/** The curves between the frames a and b, at the weight w of b. */
+function spectralBetween(a, b, w) {
+  var END = 2.45, KSTAR = { s: 1.1097, p: 0.8322, d: 1.0951, m: 1.0951 }; // kinks that stay where a threshold was at k = 0.2405 GeV
+  function at(pts, x) { // linear between the points, from the right at the onset, where two points share one λ
+    var i = 0, j = pts.length - 1;
+    if (x >= pts[j][0]) return pts[j][1];
+    while (j - i > 1) { var n = (i + j) >> 1; if (pts[n][0] <= x) i = n; else j = n; }
+    var d = pts[j][0] - pts[i][0];
+    return d > 0 ? pts[i][1] + (x - pts[i][0]) / d * (pts[j][1] - pts[i][1]) : pts[j][1];
+  }
+  function mix(x, y) { return x + w * (y - x); }
+  var f = { k: mix(a.k, b.k), mp: mix(a.mp, b.mp), ms: mix(a.ms, b.ms), mq: mix(a.mq, b.mq) };
+  f.pole = f.ms < 2 * f.mp;
+  ["s", "p", "d", "m"].forEach(function (key) {
+    var A = a[key], B = b[key], one = A.length ? A : B;
+    f[key] = [];
+    if (!one.length) return;
+    function marks(g) { return key === "s" ? [2 * g.mq, 2 * g.ms] : key === "p" ? [2 * g.mq, g.ms + g.mp] : [g.mq + g.ms]; }
+    var first = key === "s" ? function (g) { return 2 * g.mp; } : key === "p" ? function (g) { return Math.min(3 * g.mp, g.ms + g.mp); } : function (g) { return g.mq + g.mp; };
+    // the thresholds of the two curves in pairs, without those that change their order between a and b
+    var pairs = [ [A.length ? A[0][0] : first(a), B.length ? B[0][0] : first(b)], [END, END]];
+    var more = marks(a).map(function (x, i) { return [x, marks(b)[i]]; });
+    if (!a.pole && !b.pole) more.push([KSTAR[key], KSTAR[key]]);
+    more.forEach(function (p) {
+      if (pairs.every(function (q) { return (p[0] - q[0]) * (p[1] - q[1]) > 0 && Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) > 0.004; })) pairs.push(p);
+    });
+    pairs.sort(function (p, q) { return p[0] - q[0]; });
+    function carry(pts, from, other) { // the points of one curve, moved to their place between the two
+      pts.forEach(function (p, n) {
+        if (from && !n && other.length) return; // the onset is there already
+        var j = 1;
+        while (j < pairs.length - 1 && p[0] > pairs[j][from]) j++;
+        var u = pairs[j - 1], v = pairs[j], r = (p[0] - u[from]) / (v[from] - u[from]);
+        var x = [u[0] + r * (v[0] - u[0]), u[1] + r * (v[1] - u[1])];
+        var h = other.length ? (n ? at(other, x[1 - from]) : other[0][1]) : p[1];
+        f[key].push([mix(x[0], x[1]), from ? mix(h, p[1]) : mix(p[1], h)]);
+      });
+    }
+    if (A.length) carry(A, 0, B);
+    if (B.length) carry(B, 1, A);
+    f[key].sort(function (p, q) { return p[0] - q[0]; });
+  });
+  return f;
+}
+
+function spectralFigure(canvas) {
+  var frames = SPECTRAL.frames, last = frames.length - 1;
+  var root = canvas.parentElement, slider = root.querySelector("input[type=range]"), value = root.querySelector(".scale-value"), btn = root.querySelector(".replay");
+  var XR = [0, 2.2], raf = 0, g, c, P, narrow;
+  // the slider and the run are even in x with k = m_π sinh x, as the k nodes are: 0 is the first node, 1 the last
+  var MPI = 0.13822, X0 = Math.asinh(frames[0].k / MPI), X1 = Math.asinh(frames[last].k / MPI), at = 1;
+  var STAR = (Math.asinh(0.2405 / MPI) - X0) / (X1 - X0);
+  function frameAt(u) {
+    var k = MPI * Math.sinh(X0 + u * (X1 - X0)), i = 0;
+    if (u >= 1) return frames[last];
+    while (i < last - 1 && frames[i + 1].k >= k) i++;
+    return spectralBetween(frames[i], frames[i + 1], Math.max(0, (frames[i].k - k) / (frames[i].k - frames[i + 1].k)));
+  }
+
+  // text in pieces, [string, kind]: 0 upright, 1 italic, 2 a subscript in italics, 3 a superscript
+  function set(ctx, s, k, px) {
+    var greek = /[α-ω]/.test(s), size = k >= 2 ? Math.round(px * 0.72) : px;
+    ctx.font = greek ? "italic " + size + 'px KaTeX_Math, "LM Roman", serif' : font(size, k === 1 || k === 2);
+  }
+  function width(ctx, ps, px) { return ps.reduce(function (w, p) { set(ctx, p[0], p[1], px); return w + ctx.measureText(p[0]).width; }, 0); }
+  function put(ctx, x, y, ps, px) {
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ps.forEach(function (p) {
+      set(ctx, p[0], p[1], px);
+      ctx.fillText(p[0], x, y + (p[1] === 2 ? px * 0.22 : p[1] === 3 ? -px * 0.38 : 0));
+      x += ctx.measureText(p[0]).width;
+    });
+  }
+  var PI = [ ["m", 1], ["π", 2]], SI = [ ["m", 1], ["σ", 2]], Q = [ ["m", 1], ["q", 2]], PLUS = [ [" + ", 0]];
+  function times(n, m) { return [ [n, 0]].concat(m); }
+
+  // the four panels. marks: the thresholds as [position, label, row above the frame, side of the line]
+  var panels = [
+    { key: "s", name: "sigma meson", sym: "σ", unit: "−2", log: true, yr: [-2, 3], ticks: [-2, -1, 0, 1, 2, 3], pole: function (f) { return f.pole && [f.ms, SI]; },
+      marks: function (f) { return [ [2 * f.mp, times("2", PI), 0, 0], [2 * f.mq, times("2", Q), 0, 0], [2 * f.ms, times("2", SI), 1, 0]]; } },
+    { key: "p", name: "pion", sym: "π", unit: "−2", log: true, yr: [-6, 1], ticks: [-6, -4, -2, 0], pole: function (f) { return [f.mp, PI]; },
+      marks: function (f) { return (f.pole ? [] : [ [3 * f.mp, times("3", PI), 0, -1]]).concat([ [f.ms + f.mp, SI.concat(PLUS, PI), 0, 1], [2 * f.mq, times("2", Q), 1, 0]]); } },
+    { key: "d", name: "quark, Dirac part", sym: "d", unit: "−1", yr: [-0.03, 0.36], ticks: [0, 0.1, 0.2, 0.3], pole: function (f) { return [f.mq, Q]; }, marks: quarkMarks },
+    { key: "m", name: "quark, scalar part", sym: "s", unit: "−1", yr: [-0.05, 0.1], ticks: [-0.04, 0, 0.04, 0.08], pole: function (f) { return [f.mq, Q]; }, marks: quarkMarks },
+  ];
+  function quarkMarks(f) { return [ [f.mq + f.mp, Q.concat(PLUS, PI), 0, 0], [f.mq + f.ms, Q.concat(PLUS, SI), 1, 0]]; }
+
+  function layout() {
+    var w = canvas.clientWidth, head = 38, L = 58, h;
+    narrow = w < 560;
+    if (narrow) {
+      h = 94; // so that the four panels and the slider fit on one screen
+      P = panels.map(function (p, i) { var y = head - 2 + i * (h + head); return box(L, y, w - 12, y + h, XR, p.yr); });
+    } else {
+      var side = (w - 2 * L - 12 - 14) / 2;
+      h = Math.round(0.62 * side);
+      P = panels.map(function (p, i) { var x = L + (i % 2) * (side + L + 14), y = head + (i > 1 ? h + 28 + head : 0); return box(x, y, x + side, y + h, XR, p.yr); });
+    }
+    g = fit(canvas, (P[3].y1 + 46) / w);
+    c = colours();
+  }
+
+  function panel(ctx, p, b, f, labelled) {
+    var none = function () { return ""; }, bottom = p.log ? p.yr[0] : 0;
+    // the thresholds, dashed up to their labels above the frame
+    var marks = p.marks(f).filter(function (m) { return m[0] < XR[1]; });
+    ctx.strokeStyle = c.muted; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    marks.forEach(function (m) { var x = b.X(m[0]); ctx.beginPath(); ctx.moveTo(x, b.y1); ctx.lineTo(x, b.y0 - 3 - 17 * m[2]); ctx.stroke(); });
+    ctx.setLineDash([]);
+    marks.sort(function (a, d) { return d[2] - a[2]; }).forEach(function (m) {
+      var w = width(ctx, m[1], 14), x = b.X(m[0]) - (m[3] < 0 ? w + 4 : m[3] > 0 ? -4 : w / 2), y = b.y0 - 7 - 17 * m[2];
+      x = Math.min(x, b.x1 + 12 - w);
+      ctx.fillStyle = c.paper; ctx.fillRect(x - 2, y - 11, w + 4, 15);
+      ctx.fillStyle = c.muted; put(ctx, x, y, m[1], 14);
+    });
+    frame(ctx, b, c, [0, 0.5, 1, 1.5, 2], p.ticks, p.log ? none : String, labelled ? String : none);
+    if (p.log) p.ticks.forEach(function (t) {
+      var e = [ ["10", 0], [String(t).replace("-", "−"), 3]];
+      ctx.fillStyle = c.ink; put(ctx, b.x0 - 6 - width(ctx, e, 13.5), b.Y(t) + 5, e, 13.5);
+    });
+    ctx.font = font(15);
+    var wn = ctx.measureText(p.name).width;
+    ctx.fillStyle = c.paper; ctx.fillRect(b.x1 - 13 - wn, b.y0 + 6, wn + 7, 18);
+    ctx.fillStyle = c.ink; text(ctx, b.x1 - 9 - wn, b.y0 + 19, p.name, 15);
+    ctx.save();
+    clip(ctx, b);
+    if (!p.log) { ctx.strokeStyle = c.hair; ctx.lineWidth = 0.8; line(ctx, b, [ [XR[0], 0], [XR[1], 0]]); }
+    ctx.strokeStyle = c.blue; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+    if (f[p.key].length) line(ctx, b, f[p.key]);
+    ctx.restore();
+    var pole = p.pole(f);
+    if (pole) {
+      var x = b.X(pole[0]), top = b.y0 + 0.2 * (b.y1 - b.y0);
+      ctx.strokeStyle = ctx.fillStyle = c.ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x, b.Y(bottom)); ctx.lineTo(x, top + 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x - 4.5, top + 10); ctx.lineTo(x + 4.5, top + 10); ctx.fill();
+      put(ctx, p.key === "p" ? x + 8 : x - 9 - width(ctx, pole[1], 15), top + 9, pole[1], 15); // the pion has no room on its left
+    }
+    var y = [ ["ρ", 1], [p.sym, 2], ["  [GeV", 0], [p.unit, 3], ["]", 0]];
+    ctx.save(); ctx.translate(b.x0 - 42, (b.y0 + b.y1) / 2 + width(ctx, y, 15) / 2); ctx.rotate(-Math.PI / 2); put(ctx, 0, 0, y, 15); ctx.restore();
+  }
+
+  function draw() {
+    var ctx = g.ctx, f = frameAt(at), text = f.k.toFixed(f.k < 0.0095 ? 3 : 2);
+    ctx.fillStyle = c.paper;
+    ctx.fillRect(0, 0, g.w, g.h);
+    panels.forEach(function (p, i) { panel(ctx, p, P[i], f, !narrow || i === 3); });
+    (narrow ? [P[3]] : [P[2], P[3]]).forEach(function (b) {
+      var x = [ ["λ", 1], ["  [GeV]", 0]];
+      ctx.fillStyle = c.ink; put(ctx, (b.x0 + b.x1 - width(ctx, x, 16)) / 2, b.y1 + 40, x, 16);
+    });
+    slider.value = Math.round(at * slider.max);
+    value.textContent = text;
+    slider.setAttribute("aria-valuetext", "k = " + text + " GeV");
+  }
+
+  // The run from Λ to 0 plays once when the figure comes into view, and again on the button. It takes 9 s, and it is
+  // slower around k = 0.24 GeV, where the sigma becomes a resonance.
+  function stop() { cancelAnimationFrame(raf); }
+  function play() {
+    var before = 0;
+    stop();
+    at = 0; draw();
+    raf = requestAnimationFrame(function next(now) {
+      var dt = before ? Math.min(0.05, (now - before) / 1000) : 0, d = (at - STAR) / 0.03;
+      before = now;
+      at = Math.min(1, at + dt / 7.6 / (1 + 3 * Math.exp(-d * d)));
+      draw();
+      if (at < 1) raf = requestAnimationFrame(next);
+    });
+  }
+  layout();
+  draw();
+  // KaTeX's italic has the Greek letters
+  if (document.fonts && document.fonts.load) document.fonts.load('italic 15px KaTeX_Math', "π").then(draw, function () {});
+  slider.addEventListener("input", function () { stop(); at = slider.value / slider.max; draw(); });
+  btn.addEventListener("click", play);
+  if (!STILL) {
+    var once = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { once.disconnect(); play(); } }, { threshold: 0.5 });
+    once.observe(canvas);
+  }
+  window.addEventListener("resize", function () { layout(); draw(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { layout(); draw(); });
+}
+
 // Each figure starts once Latin Modern has loaded, so its labels are set in it from the first frame.
-var FIGURES = { attractor: attractorFigure, langevin: langevinFigure };
+var FIGURES = { attractor: attractorFigure, langevin: langevinFigure, spectral: spectralFigure };
 var plots = document.querySelectorAll("canvas[data-fig]");
 if (plots.length) {
   var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load(font(15)), document.fonts.load(font(15, true))]) : Promise.resolve();
